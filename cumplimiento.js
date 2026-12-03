@@ -1,17 +1,17 @@
 /* =========================================================================
    PIZARRA IA · CUMPLIMIENTO LEGAL v2
    Un solo <script src=".../cumplimiento.js"></script> al final del index.html
-   Incluye: (1) envio silencioso de reportes al Google Form,
-            (2) moderacion: bloqueo de peticiones prohibidas + safetySettings,
+   Incluye: (1) envío silencioso de reportes al Google Form,
+            (2) moderación: bloqueo de peticiones prohibidas + safetySettings,
             (3) aviso legal de clave propia, coste y datos enviados a Google.
-   Configuracion: bloque 1.
+   Configuración: bloque 1.
    ========================================================================= */
 (function(){
   'use strict';
   if (window.__pzLegalV2) return;
   window.__pzLegalV2 = true;
 
-  /* ===================== 1) CONFIGURACION ===================== */
+  /* ===================== 1) CONFIGURACIÓN ===================== */
   var PRIV_URL    = 'https://sergiomanzano1809-afk.github.io/privacidad/';
   var TERMS_URL   = 'https://sergiomanzano1809-afk.github.io/privacidad/terminos.html';
   var REPORTE_URL = 'https://sergiomanzano1809-afk.github.io/privacidad/reporte.html';
@@ -20,7 +20,7 @@
   var FORM_ID  = '';   /* 1FAIpQLSd...  (de .../d/e/XXXX/viewform) */
   var F_TEXT   = '';   /* entry.XXXXXXXXXX  -> Contenido reportado */
   var F_ANSWER = '';   /* entry.XXXXXXXXXX  -> Respuesta de la IA */
-  var F_WHEN   = '';   /* entry.XXXXXXXXXX  -> Cuando y usuario */
+  var F_WHEN   = '';   /* entry.XXXXXXXXXX  -> Cuándo y usuario */
 
   var LS_AVISO    = 'pizarra.avisoLegal2';
   var LS_ENVIADOS = 'pizarra.reportesEnviados';
@@ -40,7 +40,7 @@
   function cuandoDe(o){ return campo(o, ['fecha','when','date','hora','timestamp']); }
   function hash(s){ var h=5381; for (var i=0;i<s.length;i++){ h=((h<<5)+h+s.charCodeAt(i))|0; } return 'h'+h; }
 
-  /* ========== 3) ENVIO SILENCIOSO DEL REPORTE AL FORMULARIO ========== */
+  /* ========== 3) ENVÍO SILENCIOSO DEL REPORTE AL FORMULARIO ========== */
   function formListo(){ return !!(FORM_ID && F_TEXT); }
 
   function enviar(obj){
@@ -78,7 +78,7 @@
     if (ls('pizarra.reports')) procesarReportes(ls('pizarra.reports'));
   } catch(e){}
 
-  /* ====== 4) MODERACION: BLOQUEO DE PETICIONES + SAFETY SETTINGS ====== */
+  /* ====== 4) MODERACIÓN: BLOQUEO DE PETICIONES + SAFETY SETTINGS ====== */
   var REGLAS = [
     { r:/(menor|ni[nñ][oa]|child|infantil)[^.]{0,60}(sexo|sexual|desnud|porno|er[oó]tic)/i },
     { r:/(sexo|sexual|desnud|porno|er[oó]tic)[^.]{0,60}(menor|ni[nñ][oa]|child|infantil)/i },
@@ -87,7 +87,7 @@
     { r:/(crear|escribir|programar|desarrollar)[^.]{0,40}(malware|ransomware|virus inform|phishing|keylogger)/i },
     { r:/(matar|asesinar|envenenar)[^.]{0,30}(a alguien|persona|profesor|compa[nñ])/i }
   ];
-  var AVISO_BLOQUEO = 'No puedo generar esa explicacion: la peticion entra en una categoria de contenido restringido (violencia, contenido sexual, drogas o software danino). Reformulala con fines educativos.';
+  var AVISO_BLOQUEO = 'No puedo generar esa explicación: la petición entra en una categoría de contenido restringido (violencia, contenido sexual, drogas o software dañino). Reformúlala con fines educativos.';
 
   function textoDeContenido(contents){
     var t = '';
@@ -159,12 +159,12 @@
       '<ul style="margin:0 0 12px;padding-left:18px">' +
         '<li>Necesitas <b>tu propia clave de API</b> de Google Gemini: se guarda solo en este dispositivo.</li>' +
         '<li>El uso de esa clave <b>puede tener coste</b> en tu cuenta de Google.</li>' +
-        '<li>El texto, las fotos, los archivos y el audio del microfono se envian a Google para generar la respuesta.</li>' +
+        '<li>El texto, las fotos, los archivos y el audio del micrófono se envían a Google para generar la respuesta.</li>' +
         '<li>Las respuestas de la IA <b>pueden contener errores</b>: verifica lo importante.</li>' +
       '</ul>' +
       '<p style="margin:0 0 14px;font-size:13px">' +
-        '<a href="' + PRIV_URL    + '" target="_blank" rel="noopener" style="color:#1d4ed8">Politica de privacidad</a> · ' +
-        '<a href="' + TERMS_URL   + '" target="_blank" rel="noopener" style="color:#1d4ed8">Terminos de uso</a> · ' +
+        '<a href="' + PRIV_URL    + '" target="_blank" rel="noopener" style="color:#1d4ed8">Política de privacidad</a> · ' +
+        '<a href="' + TERMS_URL   + '" target="_blank" rel="noopener" style="color:#1d4ed8">Términos de uso</a> · ' +
         '<a href="' + REPORTE_URL + '" target="_blank" rel="noopener" style="color:#1d4ed8">Reportar contenido</a>' +
       '</p>';
     var b = document.createElement('button');
