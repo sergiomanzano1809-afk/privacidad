@@ -8,7 +8,7 @@
 <style>
   :root{
     --bg:#f5f6f8; --card:#ffffff; --ink:#111827; --muted:#4b5563;
-    --line:#d5d9e0; --brand:#1d4ed8; --warn:#b42318; --ok:#067647;
+    --line:#d5d9e0; --brand:#1d4ed8; --warn:#b42318; --ok:#067647; --amber:#8a4b00;
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -18,39 +18,32 @@
   }
   main{max-width:640px; margin:0 auto}
   header{margin-bottom:20px}
-  .eyebrow{
-    font-size:12px; letter-spacing:.12em; text-transform:uppercase;
-    color:var(--muted); margin:0 0 6px
-  }
+  .eyebrow{font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:0 0 6px}
   h1{font-size:26px; line-height:1.25; margin:0 0 10px; letter-spacing:-.01em}
   .lead{margin:0; color:var(--muted); font-size:15px}
-  .card{
-    background:var(--card); border:1px solid var(--line); border-radius:14px;
-    padding:20px; margin-top:18px
-  }
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; margin-top:18px}
   label{display:block; font-weight:600; font-size:15px; margin:0 0 6px}
   .hint{font-weight:400; color:var(--muted); font-size:13px; display:block; margin-top:2px}
   .field{margin-bottom:18px}
+  .field-top{display:flex; align-items:baseline; justify-content:space-between; gap:12px}
+  .contador{font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
   input[type=text], textarea{
     width:100%; padding:12px 14px; font:inherit; font-size:16px; color:var(--ink);
     background:#fff; border:1px solid var(--line); border-radius:10px; outline:none
   }
   input[type=text]:focus, textarea:focus{border-color:var(--brand); box-shadow:0 0 0 3px rgba(29,78,216,.12)}
   textarea{min-height:96px; resize:vertical}
-  button{
-    width:100%; padding:14px 18px; font:inherit; font-weight:600; font-size:16px;
-    color:#fff; background:var(--brand); border:0; border-radius:10px; cursor:pointer
-  }
+  button{width:100%; padding:14px 18px; font:inherit; font-weight:600; font-size:16px; color:#fff; background:var(--brand); border:0; border-radius:10px; cursor:pointer}
   button:active{transform:translateY(1px)}
-  button.secondary{
-    background:#fff; color:var(--ink); border:1px solid var(--line); margin-top:10px
-  }
+  button.secondary{background:#fff; color:var(--ink); border:1px solid var(--line); margin-top:10px}
   .err{color:var(--warn); font-size:14px; margin:0 0 12px}
   .note{font-size:13px; color:var(--muted); margin:14px 0 0}
+  .msg{font-size:14px; margin:14px 0 0; padding:12px 14px; border-radius:10px; border:1px solid}
+  .msg.ok{color:var(--ok); background:#f0fdf4; border-color:#bbf7d0}
+  .msg.warn{color:var(--amber); background:#fffbeb; border-color:#fde68a}
   .fallback{margin-top:18px; padding-top:18px; border-top:1px solid var(--line)}
   .fallback h2{font-size:15px; margin:0 0 8px}
-  .fallback textarea{min-height:150px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; background:#fafbfc}
-  .ok-msg{color:var(--ok); font-size:14px; margin:8px 0 0}
+  .fallback textarea{min-height:170px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; background:#fafbfc}
   footer{margin-top:26px; font-size:13px; color:var(--muted); text-align:center}
   footer a{color:var(--brand); text-decoration:none}
   footer a:hover{text-decoration:underline}
@@ -67,37 +60,41 @@
 
   <form id="f" class="card" novalidate>
     <div class="field">
-      <label for="contenido">Contenido reportado
-        <span class="hint">Copia el texto de la respuesta que quieres reportar.</span>
-      </label>
+      <div class="field-top">
+        <label for="contenido">Contenido reportado</label>
+        <span class="contador" id="c1">0 / 1200</span>
+      </div>
+      <span class="hint">Copia el texto de la respuesta que quieres reportar.</span>
       <textarea id="contenido" maxlength="1200" required placeholder="Pega aquí el texto que te resultó ofensivo o inapropiado…"></textarea>
     </div>
 
     <div class="field">
-      <label for="respuesta">Respuesta de la IA
-        <span class="hint">Qué hizo la app: qué pediste y qué contestó, si lo recuerdas.</span>
-      </label>
+      <div class="field-top">
+        <label for="respuesta">Respuesta de la IA</label>
+        <span class="contador" id="c2">0 / 1200</span>
+      </div>
+      <span class="hint">Qué hizo la app: qué pediste y qué contestó, si lo recuerdas.</span>
       <textarea id="respuesta" maxlength="1200" required placeholder="Escribe tu petición y la respuesta recibida…"></textarea>
     </div>
 
     <div class="field">
-      <label for="cuando">Cuándo y usuario
-        <span class="hint">Opcional. Fecha aproximada, modelo usado o nombre de usuario de la app.</span>
-      </label>
+      <label for="cuando">Cuándo y usuario</label>
+      <span class="hint">Opcional. Fecha aproximada, modelo usado o nombre de usuario de la app.</span>
       <input id="cuando" type="text" maxlength="120" placeholder="Ej.: 2 de diciembre, modelo Flash-Lite">
     </div>
 
     <p id="err" class="err" hidden>Rellena al menos los dos primeros campos para poder enviar el reporte.</p>
 
     <button type="submit">Enviar reporte</button>
-    <p class="note">Al pulsar se abrirá tu aplicación de correo con el reporte ya escrito. Solo tienes que darle a enviar. No recogemos datos en esta página: nada se guarda aquí.</p>
+    <p id="aviso" class="msg" hidden></p>
+    <p class="note">Al pulsar se abre tu aplicación de correo con el reporte ya escrito. No recogemos datos en esta página: nada se guarda aquí.</p>
 
     <div id="fallback" class="fallback" hidden>
-      <h2>Si tu correo no se abre</h2>
-      <p class="note" style="margin-top:0">Copia este texto y envíalo a <a href="mailto:sergio.manzano1809@gmail.com">sergio.manzano1809@gmail.com</a> desde cualquier correo.</p>
+      <h2 id="fallback-titulo">Enviar el reporte de otra forma</h2>
+      <p class="note" style="margin-top:0">Tu reporte completo está aquí. Cópialo y envíalo a <a href="mailto:sergio.manzano1809@gmail.com">sergio.manzano1809@gmail.com</a> desde tu correo.</p>
       <textarea id="salida" readonly onclick="this.select()"></textarea>
-      <button type="button" id="copiar" class="secondary">Copiar el reporte</button>
-      <p id="copiado" class="ok-msg" hidden>Copiado. Ya puedes pegarlo en un correo.</p>
+      <button type="button" id="copiar" class="secondary">Copiar el reporte completo</button>
+      <p id="copiado" class="msg ok" hidden>Copiado. Ya puedes pegarlo en un correo.</p>
     </div>
   </form>
 
@@ -110,15 +107,31 @@
 (function(){
   var CORREO = 'sergio.manzano1809@gmail.com';
   var ASUNTO = 'Reporte de contenido — Pizarra IA';
+  // Por encima de esta longitud el enlace mailto se corta en muchos clientes
+  // (Gmail móvil, Outlook, WebView de Android), así que no lo usamos.
+  var LIMITE = 1800;
+
   var f = document.getElementById('f');
   var contenido = document.getElementById('contenido');
   var respuesta = document.getElementById('respuesta');
   var cuando = document.getElementById('cuando');
   var err = document.getElementById('err');
+  var aviso = document.getElementById('aviso');
   var fallback = document.getElementById('fallback');
+  var fallbackTitulo = document.getElementById('fallback-titulo');
   var salida = document.getElementById('salida');
   var copiar = document.getElementById('copiar');
   var copiado = document.getElementById('copiado');
+  var c1 = document.getElementById('c1');
+  var c2 = document.getElementById('c2');
+
+  function pintarContador(input, el){
+    el.textContent = input.value.length + ' / ' + input.maxLength;
+  }
+  contenido.addEventListener('input', function(){ pintarContador(contenido, c1); });
+  respuesta.addEventListener('input', function(){ pintarContador(respuesta, c2); });
+  pintarContador(contenido, c1);
+  pintarContador(respuesta, c2);
 
   function construir(){
     var t = 'Contenido reportado:\n' + contenido.value.trim() + '\n\n' +
@@ -128,34 +141,88 @@
     return t.split('\n').join('\r\n');
   }
 
+  function enlace(cuerpo){
+    return 'mailto:' + CORREO +
+           '?subject=' + encodeURIComponent(ASUNTO) +
+           '&body=' + encodeURIComponent(cuerpo);
+  }
+
+  function mostrarMensaje(texto, tipo){
+    aviso.textContent = texto;
+    aviso.className = 'msg ' + tipo;
+    aviso.hidden = false;
+  }
+
+  function copiarAlPortapapeles(texto){
+    return new Promise(function(resolver, rechazar){
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(texto).then(resolver, rechazar);
+        return;
+      }
+      rechazar(new Error('sin clipboard'));
+    });
+  }
+
+  contenido.addEventListener('invalid', function(e){ e.preventDefault(); });
+  respuesta.addEventListener('invalid', function(e){ e.preventDefault(); });
+
   f.addEventListener('submit', function(e){
     e.preventDefault();
+
     if(!contenido.value.trim() || !respuesta.value.trim()){
       err.hidden = false;
       (contenido.value.trim() ? respuesta : contenido).focus();
       return;
     }
     err.hidden = true;
+
     var cuerpo = construir();
+    var url = enlace(cuerpo);
     salida.value = cuerpo;
+
+    // 1) Cabe entero: correo con todo el contenido.
+    if(url.length <= LIMITE){
+      fallback.hidden = true;
+      mostrarMensaje('Se ha abierto tu aplicación de correo con el reporte completo. Solo falta pulsar enviar.', 'ok');
+      window.location.href = url;
+      return;
+    }
+
+    // 2) Reporte largo: el enlace se cortaría. Copiamos el texto y abrimos
+    //    el correo con el asunto puesto para pegarlo sin perder nada.
     fallback.hidden = false;
-    window.location.href = 'mailto:' + CORREO +
-      '?subject=' + encodeURIComponent(ASUNTO) +
-      '&body=' + encodeURIComponent(cuerpo);
+    fallbackTitulo.textContent = 'Reporte largo: ' + cuerpo.length + ' caracteres';
+    mostrarMensaje('Este reporte es demasiado largo para caber en el enlace de correo y se cortaría. Lo hemos copiado entero al portapapeles y abrimos el correo vacío: pega el texto con una pulsación larga → Pegar.', 'warn');
+
+    copiarAlPortapapeles(cuerpo).then(function(){
+      copiado.textContent = 'Copiado entero. Pégalo en el correo con una pulsación larga → Pegar.';
+      copiado.hidden = false;
+    }, function(){
+      copiado.hidden = true;
+      salida.focus();
+      salida.setSelectionRange(0, cuerpo.length);
+    });
+
+    window.location.href = enlace('El reporte completo está en tu portapapeles. Pega aquí el texto con una pulsación larga → Pegar y envía este correo.');
+
+    setTimeout(function(){
+      if(fallback.scrollIntoView){ fallback.scrollIntoView({behavior:'smooth', block:'center'}); }
+    }, 400);
   });
 
   copiar.addEventListener('click', function(){
-    salida.select();
     var texto = salida.value;
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(texto).then(function(){
-        copiado.hidden = false;
-      }, function(){
-        try{ document.execCommand('copy'); copiado.hidden = false; }catch(_){}
-      });
-    }else{
-      try{ document.execCommand('copy'); copiado.hidden = false; }catch(_){}
-    }
+    salida.focus();
+    salida.setSelectionRange(0, texto.length);
+    copiarAlPortapapeles(texto).then(function(){
+      copiado.textContent = 'Copiado entero. Ya puedes pegarlo en un correo.';
+      copiado.hidden = false;
+    }, function(){
+      var ok = false;
+      try{ ok = document.execCommand('copy'); }catch(_){ ok = false; }
+      copiado.textContent = ok ? 'Copiado entero. Ya puedes pegarlo en un correo.' : 'El texto está seleccionado: usa Copiar del menú del navegador.';
+      copiado.hidden = false;
+    });
   });
 })();
 </script>
