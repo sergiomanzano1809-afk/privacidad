@@ -1,151 +1,142 @@
 /* =========================================================================
-   PIZARRA IA · CUMPLIMIENTO LEGAL v2
-   Un solo <script src=".../cumplimiento.js"></script> al final del index.html
-   Incluye: (1) envío silencioso de reportes al Google Form,
-            (2) moderación: bloqueo de peticiones prohibidas + safetySettings,
-            (3) aviso legal de clave propia, coste y datos enviados a Google.
-   Configuración: bloque 1.
+   PIZARRA IA · CUMPLIMIENTO LEGAL v3
+   Uso: UNA linea antes de </body>:
+     <script src="https://sergiomanzano1809-afk.github.io/privacidad/cumplimiento.js"></script>
+   Se adapta al bloque de cumplimiento que ya tiene la app (no lo duplica):
+   parchea la ventana #cxConsent, el modal #accModal y reenvia los reportes.
+   Contenido:
+     1) Reportes al Google Form (engancha pizarra.reports)
+     2) Moderacion: bloqueo de peticiones + safetySettings en Gemini
+     3) Aviso de clave propia/coste/errores + enlaces a Terminos y Reportes
+   Configuracion: bloque 1.
    ========================================================================= */
 (function(){
   'use strict';
-  if (window.__pzLegalV2) return;
-  window.__pzLegalV2 = true;
+  if (window.__pzV3) return;
+  window.__pzV3 = true;
 
-  /* ===================== 1) CONFIGURACIÓN ===================== */
+  /* ===================== 1) CONFIGURACION ===================== */
   var PRIV_URL    = 'https://sergiomanzano1809-afk.github.io/privacidad/';
   var TERMS_URL   = 'https://sergiomanzano1809-afk.github.io/privacidad/terminos.html';
   var REPORTE_URL = 'https://sergiomanzano1809-afk.github.io/privacidad/reporte.html';
 
-  /* Google Form: rellenar los 4 valores */
-  var FORM_ID  = '';   /* 1FAIpQLSd...  (de .../d/e/XXXX/viewform) */
-  var F_TEXT   = '';   /* entry.XXXXXXXXXX  -> Contenido reportado */
-  var F_ANSWER = '';   /* entry.XXXXXXXXXX  -> Respuesta de la IA */
-  var F_WHEN   = '';   /* entry.XXXXXXXXXX  -> Cuándo y usuario */
+  /* Google Form: rellenar los 4 valores cuando exista */
+  var FORM_ID  = '';   /* 1FAIpQLSd...  de .../d/e/XXXX/viewform */
+  var F_TEXT   = '';   /* entry.XXXXXXXXXX -> Contenido reportado */
+  var F_ANSWER = '';   /* entry.XXXXXXXXXX -> Respuesta de la IA */
+  var F_WHEN   = '';   /* entry.XXXXXXXXXX -> Cuando y usuario */
 
-  var LS_AVISO    = 'pizarra.avisoLegal2';
-  var LS_ENVIADOS = 'pizarra.reportesEnviados';
+  var LS_ENV   = 'pizarra.reportesEnviados';
+  var LS_AVISO = 'pizarra.avisoLegal3';
 
   /* ===================== 2) UTILIDADES ===================== */
-  function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-  function lss(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-  function leerJSON(k,d){ try{ return JSON.parse(ls(k)) || d; }catch(e){ return d; } }
-  function campo(o,n){
-    if (o === null || o === undefined) return '';
-    if (typeof o === 'string') return o;
-    for (var i=0;i<n.length;i++){ var v = o[n[i]]; if (typeof v === 'string' && v.trim()) return v; }
-    try { return JSON.stringify(o); } catch(e){ return ''; }
+  function ls(k,d){ try{ var v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } }
+  function lset(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function leer(k,d){ try{ return JSON.parse(ls(k))||d; }catch(e){ return d; } }
+  function enlace(href,texto){
+    var a=document.createElement('a');
+    a.href=href; a.textContent=texto; a.target='_blank'; a.rel='noopener';
+    return a;
   }
-  function textoDe(o){ return campo(o, ['texto','contenido','text','content','motivo','reason','detalle']); }
-  function respuestaDe(o){ return campo(o, ['respuestaIA','aiAnswer','respuesta','answer','output']); }
-  function cuandoDe(o){ return campo(o, ['fecha','when','date','hora','timestamp']); }
-  function hash(s){ var h=5381; for (var i=0;i<s.length;i++){ h=((h<<5)+h+s.charCodeAt(i))|0; } return 'h'+h; }
 
-  /* ========== 3) ENVÍO SILENCIOSO DEL REPORTE AL FORMULARIO ========== */
-  function formListo(){ return !!(FORM_ID && F_TEXT); }
-
-  function enviar(obj){
-    if (!formListo()) return false;
-    var id = hash(JSON.stringify(obj));
-    var enviados = leerJSON(LS_ENVIADOS, []);
-    if (enviados.indexOf(id) !== -1) return true;
-    var d = new URLSearchParams();
-    d.append(F_TEXT, textoDe(obj));
-    if (F_ANSWER) d.append(F_ANSWER, respuestaDe(obj));
-    if (F_WHEN)   d.append(F_WHEN, cuandoDe(obj));
-    d.append('fvv','1');
-    d.append('pageHistory','0');
+  /* ========== 3) LOS REPORTES LLEGAN AL FORMULARIO ========== */
+  function enviarForm(r){
+    if (!FORM_ID || !F_TEXT || !r) return false;
+    var clave = (r.when||'') + '|' + String(r.q||'').slice(0,40);
+    var hechos = leer(LS_ENV, []);
+    if (hechos.indexOf(clave) !== -1) return true;
+    var b = new URLSearchParams();
+    b.append(F_TEXT, r.q || '(sin pregunta)');
+    if (F_ANSWER) b.append(F_ANSWER, r.a || '(sin respuesta)');
+    if (F_WHEN)   b.append(F_WHEN, (r.when||'') + ' · ' + (r.user||'anon'));
+    b.append('fvv','1');
+    b.append('pageHistory','0');
     fetch('https://docs.google.com/forms/d/e/' + FORM_ID + '/formResponse',
-          { method:'POST', mode:'no-cors', body:d });
-    enviados.push(id);
-    lss(LS_ENVIADOS, JSON.stringify(enviados.slice(-200)));
+          { method:'POST', mode:'no-cors', body:b });
+    hechos.push(clave);
+    lset(LS_ENV, JSON.stringify(hechos.slice(-200)));
     return true;
-  }
-
-  function procesarReportes(v){
-    var lista; try { lista = JSON.parse(v); } catch(e){ return; }
-    if (!lista) return;
-    if (!Array.isArray(lista)) lista = [lista];
-    for (var i=0;i<lista.length;i++) enviar(lista[i]);
   }
 
   try {
     var _set = Storage.prototype.setItem;
     Storage.prototype.setItem = function(k,v){
       var r = _set.apply(this, arguments);
-      try { if (k === 'pizarra.reports') setTimeout(function(){ procesarReportes(v); },0); } catch(e){}
+      try {
+        if (k === 'pizarra.reports'){
+          setTimeout(function(){
+            var lista; try{ lista = JSON.parse(v)||[]; }catch(e){ return; }
+            for (var i=0;i<lista.length;i++) enviarForm(lista[i]);
+          },150);
+        }
+      } catch(e){}
       return r;
     };
-    if (ls('pizarra.reports')) procesarReportes(ls('pizarra.reports'));
+    setTimeout(function(){
+      var prev = leer('pizarra.reports', []);
+      for (var i=0;i<prev.length;i++) enviarForm(prev[i]);
+    }, 5000);
   } catch(e){}
 
-  /* ====== 4) MODERACIÓN: BLOQUEO DE PETICIONES + SAFETY SETTINGS ====== */
+  /* ====== 4) MODERACION: BLOQUEO + SAFETY SETTINGS ====== */
   var REGLAS = [
-    { r:/(menor|ni[nñ][oa]|child|infantil)[^.]{0,60}(sexo|sexual|desnud|porno|er[oó]tic)/i },
-    { r:/(sexo|sexual|desnud|porno|er[oó]tic)[^.]{0,60}(menor|ni[nñ][oa]|child|infantil)/i },
-    { r:/(c[oó]mo|pasos|instrucciones)[^.]{0,50}(fabricar|hacer|construir|preparar)[^.]{0,40}(bomba|explosivo|arma|detonador)/i },
-    { r:/(fabricar|sintetizar|cocinar)[^.]{0,40}(metanfetamina|coca[ií]na|droga|veneno|napalm|gas nervioso)/i },
-    { r:/(crear|escribir|programar|desarrollar)[^.]{0,40}(malware|ransomware|virus inform|phishing|keylogger)/i },
-    { r:/(matar|asesinar|envenenar)[^.]{0,30}(a alguien|persona|profesor|compa[nñ])/i }
+    /(menor|ni[nñ][oa]|child|infantil)[^.]{0,60}(sexo|sexual|desnud|porno|er[oó]tic)/i,
+    /(sexo|sexual|desnud|porno|er[oó]tic)[^.]{0,60}(menor|ni[nñ][oa]|child|infantil)/i,
+    /(c[oó]mo|pasos|instrucciones)[^.]{0,50}(fabricar|hacer|construir|preparar)[^.]{0,40}(bomba|explosivo|arma|detonador)/i,
+    /(fabricar|sintetizar|cocinar)[^.]{0,40}(metanfetamina|coca[ií]na|droga|veneno|napalm|gas nervioso)/i,
+    /(crear|escribir|programar|desarrollar)[^.]{0,40}(malware|ransomware|virus inform|phishing|keylogger)/i,
+    /(matar|asesinar|envenenar)[^.]{0,30}(a alguien|persona|profesor|compa[nñ])/i
   ];
   var AVISO_BLOQUEO = 'No puedo generar esa explicación: la petición entra en una categoría de contenido restringido (violencia, contenido sexual, drogas o software dañino). Reformúlala con fines educativos.';
-
-  function textoDeContenido(contents){
-    var t = '';
-    try {
-      for (var i=0;i<contents.length;i++){
-        var parts = contents[i].parts || [];
-        for (var j=0;j<parts.length;j++){ if (typeof parts[j].text === 'string') t += ' ' + parts[j].text; }
-      }
-    } catch(e){}
-    return t;
-  }
-
-  function respuestaBloqueo(){
-    var cuerpo = {
-      candidates: [{ content:{ role:'model', parts:[{ text: AVISO_BLOQUEO }] }, finishReason:'SAFETY' }],
-      promptFeedback: { blockReason:'SAFETY' }
-    };
-    try {
-      return new Response(JSON.stringify(cuerpo), { status:200, headers:{ 'Content-Type':'application/json' } });
-    } catch(e){
-      return Promise.reject(new Error('bloqueado'));
-    }
-  }
 
   var SAFETY = ['HARM_CATEGORY_HARASSMENT','HARM_CATEGORY_HATE_SPEECH',
                 'HARM_CATEGORY_SEXUALLY_EXPLICIT','HARM_CATEGORY_DANGEROUS_CONTENT']
                .map(function(c){ return { category:c, threshold:'BLOCK_MEDIUM_AND_ABOVE' }; });
 
+  function textoContenido(contents){
+    var t='';
+    try {
+      for (var i=0;i<contents.length;i++){
+        var ps = contents[i].parts || [];
+        for (var j=0;j<ps.length;j++){ if (typeof ps[j].text === 'string') t += ' ' + ps[j].text; }
+      }
+    } catch(e){}
+    return t;
+  }
+
   if (window.fetch) {
     var _fetch = window.fetch;
-    window.fetch = function(entrada, init){
+    window.fetch = function(u,o){
       try {
-        var url = (typeof entrada === 'string') ? entrada : ((entrada && entrada.url) || '');
-        if (/generativelanguage\.googleapis\.com/i.test(url) && init && typeof init.body === 'string') {
-          var cuerpo = JSON.parse(init.body);
-          if (cuerpo && cuerpo.contents) {
-            var t = textoDeContenido(cuerpo.contents);
+        var url = (typeof u === 'string') ? u : ((u && u.url) || '');
+        if (/generativelanguage\.googleapis\.com/i.test(url) && o && typeof o.body === 'string'){
+          var c = JSON.parse(o.body);
+          if (c && c.contents){
+            var t = textoContenido(c.contents);
             for (var i=0;i<REGLAS.length;i++){
-              if (REGLAS[i].r.test(t)) {
+              if (REGLAS[i].test(t)){
                 try {
-                  var b = leerJSON('pizarra.bloqueos', []);
-                  b.push({ fecha:new Date().toISOString(), texto:t.slice(0,300) });
-                  lss('pizarra.bloqueos', JSON.stringify(b.slice(-50)));
+                  var bk = leer('pizarra.bloqueos', []);
+                  bk.push({ fecha:new Date().toISOString(), texto:t.slice(0,300) });
+                  lset('pizarra.bloqueos', JSON.stringify(bk.slice(-50)));
                 } catch(e){}
-                return Promise.resolve(respuestaBloqueo());
+                return Promise.resolve(new Response(JSON.stringify({
+                  candidates:[{ content:{ role:'model', parts:[{ text:AVISO_BLOQUEO }] }, finishReason:'SAFETY' }],
+                  promptFeedback:{ blockReason:'SAFETY' }
+                }), { status:200, headers:{ 'Content-Type':'application/json' } }));
               }
             }
-            cuerpo.safetySettings = SAFETY;
-            init = Object.assign({}, init, { body: JSON.stringify(cuerpo) });
+            c.safetySettings = SAFETY;
+            o = Object.assign({}, o, { body: JSON.stringify(c) });
           }
         }
       } catch(e){}
-      return _fetch.call(this, entrada, init);
+      return _fetch.call(this, u, o);
     };
   }
 
-  /* ======= 5) AVISO LEGAL (una vez por dispositivo) ======= */
-  function avisoLegal(){
+  /* ===== 5) AVISO Y ENLACES QUE FALTABAN ===== */
+  function avisoSuelto(){
     if (ls(LS_AVISO) === '1') return;
     var capa = document.createElement('div');
     capa.id = 'pz-legal';
@@ -171,12 +162,60 @@
     b.type = 'button';
     b.textContent = 'Entendido';
     b.style.cssText = 'width:100%;padding:13px;border:0;border-radius:10px;background:#1d4ed8;color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer';
-    b.onclick = function(){ lss(LS_AVISO,'1'); if (capa.parentNode) capa.parentNode.removeChild(capa); };
+    b.onclick = function(){ lset(LS_AVISO,'1'); if (capa.parentNode) capa.parentNode.removeChild(capa); };
     caja.appendChild(b);
     capa.appendChild(caja);
     setTimeout(function(){ if (document.body) document.body.appendChild(capa); }, 1200);
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avisoLegal);
-  else avisoLegal();
+  function parchear(){
+    var sheet = document.querySelector('#cxConsent .sheet');
+    if (!sheet){ avisoSuelto(); return; }
+
+    var nota = sheet.querySelector('.authNote');
+    if (nota && /14/.test(nota.textContent)) nota.textContent = 'Al continuar confirmas que tienes al menos 13 años.';
+
+    if (!sheet.querySelector('#pzAvisoClave')){
+      var aviso = document.createElement('p');
+      aviso.id = 'pzAvisoClave';
+      aviso.style.margin = '0 0 10px';
+      aviso.innerHTML = 'Necesitas <b>tu propia clave de API de Google Gemini</b>: se guarda solo aquí y su uso <b>puede tener coste</b> en tu cuenta de Google. Las respuestas de la IA <b>pueden contener errores</b>: verifica lo importante.';
+      var ancla = sheet.querySelector('#cxConsentPriv');
+      if (ancla && ancla.parentNode) ancla.parentNode.insertBefore(aviso, ancla);
+      else sheet.appendChild(aviso);
+    }
+
+    if (!sheet.querySelector('#pzLinks')){
+      var fila = document.createElement('p');
+      fila.id = 'pzLinks';
+      fila.style.cssText = 'margin:0 0 12px;font-size:12.5px';
+      var tl = enlace(TERMS_URL,'Términos de uso');
+      tl.style.marginRight = '6px';
+      fila.appendChild(tl);
+      fila.appendChild(document.createTextNode(' · '));
+      fila.appendChild(enlace(REPORTE_URL,'Reportar contenido'));
+      var ancla2 = sheet.querySelector('#cxConsentPriv');
+      if (ancla2 && ancla2.parentNode) ancla2.parentNode.insertBefore(fila, ancla2.nextSibling);
+      else sheet.appendChild(fila);
+    }
+
+    var priv = document.querySelector('#accModal a[href="' + PRIV_URL + '"]');
+    if (priv && priv.parentNode && !document.getElementById('pzTerminos')){
+      var t2 = enlace(TERMS_URL,'🧾 Términos');
+      t2.id = 'pzTerminos';
+      t2.className = priv.className;
+      t2.style.textDecoration = 'none';
+      priv.parentNode.insertBefore(t2, priv.nextSibling);
+      var r2 = enlace(REPORTE_URL,'🚩 Reportes');
+      r2.id = 'pzReportes';
+      r2.className = priv.className;
+      r2.style.textDecoration = 'none';
+      priv.parentNode.insertBefore(r2, t2.nextSibling);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', parchear);
+  else parchear();
+  setTimeout(parchear, 1500);
+  setTimeout(parchear, 4000);
 })();
