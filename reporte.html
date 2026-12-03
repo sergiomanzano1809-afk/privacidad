@@ -87,7 +87,7 @@
 
     <button type="submit">Enviar reporte</button>
     <p id="aviso" class="msg" hidden></p>
-    <p class="note">Al pulsar se abre tu aplicación de correo con el reporte ya escrito. No recogemos datos en esta página: nada se guarda aquí.</p>
+    <p class="note">Si el reporte es corto se abre tu correo con todo escrito; si es largo, se copia entero y el correo se abre vacío para que lo pegues. No recogemos datos en esta página: nada se guarda aquí.</p>
 
     <div id="fallback" class="fallback" hidden>
       <h2 id="fallback-titulo">Enviar el reporte de otra forma</h2>
@@ -188,11 +188,12 @@
       return;
     }
 
-    // 2) Reporte largo: el enlace se cortaría. Copiamos el texto y abrimos
-    //    el correo con el asunto puesto para pegarlo sin perder nada.
+    // 2) Reporte largo: el enlace se cortaría. Primero copiamos el texto
+    //    entero y solo después abrimos el correo, para que el cambio de
+    //    aplicación no interrumpa la copia.
     fallback.hidden = false;
     fallbackTitulo.textContent = 'Reporte largo: ' + cuerpo.length + ' caracteres';
-    mostrarMensaje('Este reporte es demasiado largo para caber en el enlace de correo y se cortaría. Lo hemos copiado entero al portapapeles y abrimos el correo vacío: pega el texto con una pulsación larga → Pegar.', 'warn');
+    mostrarMensaje('Este reporte es demasiado largo para caber en el enlace de correo y se cortaría. Lo copiamos entero al portapapeles y abrimos el correo vacío: pega el texto con una pulsación larga → Pegar.', 'warn');
 
     copiarAlPortapapeles(cuerpo).then(function(){
       copiado.textContent = 'Copiado entero. Pégalo en el correo con una pulsación larga → Pegar.';
@@ -200,20 +201,19 @@
     }, function(){
       copiado.hidden = true;
       salida.focus();
-      salida.setSelectionRange(0, cuerpo.length);
+      try{ salida.setSelectionRange(0, cuerpo.length); }catch(_){}
+    }).then(function(){
+      window.location.href = enlace('El reporte completo está en tu portapapeles. Pega aquí el texto con una pulsación larga → Pegar y envía este correo.');
+      setTimeout(function(){
+        if(fallback.scrollIntoView){ fallback.scrollIntoView({behavior:'smooth', block:'center'}); }
+      }, 400);
     });
-
-    window.location.href = enlace('El reporte completo está en tu portapapeles. Pega aquí el texto con una pulsación larga → Pegar y envía este correo.');
-
-    setTimeout(function(){
-      if(fallback.scrollIntoView){ fallback.scrollIntoView({behavior:'smooth', block:'center'}); }
-    }, 400);
   });
 
   copiar.addEventListener('click', function(){
     var texto = salida.value;
     salida.focus();
-    salida.setSelectionRange(0, texto.length);
+    try{ salida.setSelectionRange(0, texto.length); }catch(_){}
     copiarAlPortapapeles(texto).then(function(){
       copiado.textContent = 'Copiado entero. Ya puedes pegarlo en un correo.';
       copiado.hidden = false;
