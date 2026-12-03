@@ -1,84 +1,36 @@
 /* =========================================================================
-   PIZARRA IA · CUMPLIMIENTO LEGAL v3
+   PIZARRA IA · CUMPLIMIENTO LEGAL v4
    Uso: UNA linea antes de </body>:
      <script src="https://sergiomanzano1809-afk.github.io/privacidad/cumplimiento.js"></script>
-   Se adapta al bloque de cumplimiento que ya tiene la app (no lo duplica):
-   parchea la ventana #cxConsent, el modal #accModal y reenvia los reportes.
-   Contenido:
-     1) Reportes al Google Form (engancha pizarra.reports)
-     2) Moderacion: bloqueo de peticiones + safetySettings en Gemini
-     3) Aviso de clave propia/coste/errores + enlaces a Terminos y Reportes
-   Configuracion: bloque 1.
+
+   NO configura reportes: el unico sitio de configuracion es el bloque de
+   cumplimiento que ya tiene la app (REPORT_FORM / F_TEXT / F_ANSWER / F_WHEN).
+
+   Este archivo solo hace dos cosas:
+     1) Moderacion: bloqueo de peticiones prohibidas + safetySettings en Gemini
+     2) Aviso de clave propia/coste/errores + enlaces a Terminos y Reportes
    ========================================================================= */
 (function(){
   'use strict';
-  if (window.__pzV3) return;
-  window.__pzV3 = true;
+  if (window.__pzV4) return;
+  window.__pzV4 = true;
 
   /* ===================== 1) CONFIGURACION ===================== */
   var PRIV_URL    = 'https://sergiomanzano1809-afk.github.io/privacidad/';
   var TERMS_URL   = 'https://sergiomanzano1809-afk.github.io/privacidad/terminos.html';
   var REPORTE_URL = 'https://sergiomanzano1809-afk.github.io/privacidad/reporte.html';
-
-  /* Google Form: rellenar los 4 valores cuando exista */
-  var FORM_ID  = '';   /* 1FAIpQLSd...  de .../d/e/XXXX/viewform */
-  var F_TEXT   = '';   /* entry.XXXXXXXXXX -> Contenido reportado */
-  var F_ANSWER = '';   /* entry.XXXXXXXXXX -> Respuesta de la IA */
-  var F_WHEN   = '';   /* entry.XXXXXXXXXX -> Cuando y usuario */
-
-  var LS_ENV   = 'pizarra.reportesEnviados';
-  var LS_AVISO = 'pizarra.avisoLegal3';
+  var LS_AVISO    = 'pizarra.avisoLegal4';
 
   /* ===================== 2) UTILIDADES ===================== */
   function ls(k,d){ try{ var v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } }
   function lset(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-  function leer(k,d){ try{ return JSON.parse(ls(k))||d; }catch(e){ return d; } }
   function enlace(href,texto){
     var a=document.createElement('a');
     a.href=href; a.textContent=texto; a.target='_blank'; a.rel='noopener';
     return a;
   }
 
-  /* ========== 3) LOS REPORTES LLEGAN AL FORMULARIO ========== */
-  function enviarForm(r){
-    if (!FORM_ID || !F_TEXT || !r) return false;
-    var clave = (r.when||'') + '|' + String(r.q||'').slice(0,40);
-    var hechos = leer(LS_ENV, []);
-    if (hechos.indexOf(clave) !== -1) return true;
-    var b = new URLSearchParams();
-    b.append(F_TEXT, r.q || '(sin pregunta)');
-    if (F_ANSWER) b.append(F_ANSWER, r.a || '(sin respuesta)');
-    if (F_WHEN)   b.append(F_WHEN, (r.when||'') + ' · ' + (r.user||'anon'));
-    b.append('fvv','1');
-    b.append('pageHistory','0');
-    fetch('https://docs.google.com/forms/d/e/' + FORM_ID + '/formResponse',
-          { method:'POST', mode:'no-cors', body:b });
-    hechos.push(clave);
-    lset(LS_ENV, JSON.stringify(hechos.slice(-200)));
-    return true;
-  }
-
-  try {
-    var _set = Storage.prototype.setItem;
-    Storage.prototype.setItem = function(k,v){
-      var r = _set.apply(this, arguments);
-      try {
-        if (k === 'pizarra.reports'){
-          setTimeout(function(){
-            var lista; try{ lista = JSON.parse(v)||[]; }catch(e){ return; }
-            for (var i=0;i<lista.length;i++) enviarForm(lista[i]);
-          },150);
-        }
-      } catch(e){}
-      return r;
-    };
-    setTimeout(function(){
-      var prev = leer('pizarra.reports', []);
-      for (var i=0;i<prev.length;i++) enviarForm(prev[i]);
-    }, 5000);
-  } catch(e){}
-
-  /* ====== 4) MODERACION: BLOQUEO + SAFETY SETTINGS ====== */
+  /* ====== 3) MODERACION: BLOQUEO + SAFETY SETTINGS ====== */
   var REGLAS = [
     /(menor|ni[nñ][oa]|child|infantil)[^.]{0,60}(sexo|sexual|desnud|porno|er[oó]tic)/i,
     /(sexo|sexual|desnud|porno|er[oó]tic)[^.]{0,60}(menor|ni[nñ][oa]|child|infantil)/i,
@@ -104,6 +56,35 @@
     return t;
   }
 
+  /* La app usa fetch con body string (JSON.stringify) en las 4 llamadas:
+     - GET  /models                         -> sin body, no se toca
+     - POST /models/X:generateContent        -> texto: SI se modera
+     - POST /models/X:generateContent (TTS)  -> voz: NO se toca
+     - POST /models/X:generateContent (test) -> texto corto: se modera igual  */
+  function esPeticionDeVoz(c){
+    var gc = c.generationConfig || {};
+    if (c.speechConfig || gc.speechConfig) return true;
+    var mods = gc.responseModalities;
+    if (Array.isArray(mods)){
+      for (var i=0;i<mods.length;i++){
+        if (String(mods[i]).toUpperCase().indexOf('AUDIO') !== -1) return true;
+      }
+    }
+    return false;
+  }
+
+  function respuestaBloqueo(){
+    var cuerpo = {
+      candidates: [{ content:{ role:'model', parts:[{ text: AVISO_BLOQUEO }] }, finishReason:'SAFETY' }],
+      promptFeedback: { blockReason:'SAFETY' }
+    };
+    try {
+      return new Response(JSON.stringify(cuerpo), { status:200, headers:{ 'Content-Type':'application/json' } });
+    } catch(e){
+      return Promise.reject(new Error('bloqueado'));
+    }
+  }
+
   if (window.fetch) {
     var _fetch = window.fetch;
     window.fetch = function(u,o){
@@ -111,19 +92,17 @@
         var url = (typeof u === 'string') ? u : ((u && u.url) || '');
         if (/generativelanguage\.googleapis\.com/i.test(url) && o && typeof o.body === 'string'){
           var c = JSON.parse(o.body);
-          if (c && c.contents){
+          if (c && c.contents && !esPeticionDeVoz(c)){
             var t = textoContenido(c.contents);
             for (var i=0;i<REGLAS.length;i++){
               if (REGLAS[i].test(t)){
                 try {
-                  var bk = leer('pizarra.bloqueos', []);
+                  var bk = [];
+                  try { bk = JSON.parse(ls('pizarra.bloqueos','[]')) || []; } catch(e){ bk = []; }
                   bk.push({ fecha:new Date().toISOString(), texto:t.slice(0,300) });
                   lset('pizarra.bloqueos', JSON.stringify(bk.slice(-50)));
                 } catch(e){}
-                return Promise.resolve(new Response(JSON.stringify({
-                  candidates:[{ content:{ role:'model', parts:[{ text:AVISO_BLOQUEO }] }, finishReason:'SAFETY' }],
-                  promptFeedback:{ blockReason:'SAFETY' }
-                }), { status:200, headers:{ 'Content-Type':'application/json' } }));
+                return Promise.resolve(respuestaBloqueo());
               }
             }
             c.safetySettings = SAFETY;
@@ -135,7 +114,7 @@
     };
   }
 
-  /* ===== 5) AVISO Y ENLACES QUE FALTABAN ===== */
+  /* ===== 4) AVISO Y ENLACES QUE FALTABAN ===== */
   function avisoSuelto(){
     if (ls(LS_AVISO) === '1') return;
     var capa = document.createElement('div');
